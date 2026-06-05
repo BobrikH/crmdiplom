@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Новый лид</h4>
+  <a href="/" class="btn btn-outline-secondary">← Назад</a>
+</div>
+
+<div class="card panel-card mb-3">
+  <div class="card-body">
+    <form method="post" action="/leads/new" class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Имя лида *</label>
+        <input class="form-control" name="name" required placeholder="Например: Дэвид" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Telegram username</label>
+        <input class="form-control" name="tg_username" placeholder="@username (необязательно)" />
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label">Статус</label>
+        <select name="status" class="form-select">
+          <option value="new">Новый</option>
+          <option value="contacted">Первый контакт</option>
+          <option value="negotiation">Переговоры</option>
+          <option value="offer">Оффер</option>
+          <option value="closed">Закрыт</option>
+        </select>
+      </div>
+
+      <div class="col-md-8">
+        <label class="form-label">Заметка</label>
+        <input class="form-control" name="note" placeholder="Короткая заметка по лиду" />
+      </div>
+
+      <div class="col-12"><hr></div>
+      <div class="col-12">
+        <h6 class="mb-2">Первая задача (необязательно)</h6>
+        <div class="text-muted mb-2" style="font-size: 14px;">
+          Если не нужно — оставь поля пустыми.
+        </div>
+      </div>
+
+      <div class="col-md-7">
+        <label class="form-label">Название задачи</label>
+        <input class="form-control" name="task_title" placeholder="Написать follow-up" />
+      </div>
+
+      <div class="col-md-5">
+        <label class="form-label">Дедлайн</label>
+        <input class="form-control" type="datetime-local" name="task_due_at" />
+      </div>
+
+      <div class="col-12 d-flex gap-2">
+        <button class="btn btn-success" type="submit">Создать лида</button>
+        <a href="/" class="btn btn-outline-secondary">Отмена</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

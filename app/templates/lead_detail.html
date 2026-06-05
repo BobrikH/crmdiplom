@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="/" class="btn btn-outline-secondary mb-3">← Назад</a>
+
+<div class="card panel-card mb-3">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start">
+      <div>
+        <h4 class="mb-1">{{ lead.name }}</h4>
+        <div class="text-muted">
+          {% if lead.tg_username %}@{{ lead.tg_username }}{% else %}Telegram: не указан{% endif %}
+        </div>
+      </div>
+      <span class="badge text-bg-{{ lead_status_badge(lead.status) }} fs-6">
+        {{ lead_status_label(lead.status) }}
+      </span>
+    </div>
+    <hr>
+    <p class="mb-0"><strong>Заметка:</strong> {{ lead.note or "—" }}</p>
+  </div>
+</div>
+
+<div class="card panel-card mb-3">
+  <div class="card-body">
+    <h5 class="mb-3">Редактировать лид</h5>
+
+    <!-- Форма редактирования -->
+    <form method="post" action="/lead/{{ lead.id }}/edit" class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Имя</label>
+        <input class="form-control" name="name" value="{{ lead.name }}" required />
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label">Telegram username</label>
+        <input class="form-control" name="tg_username" value="{{ lead.tg_username or '' }}" placeholder="@username" />
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label">Статус</label>
+        <select name="status" class="form-select">
+          {% for code in ["new", "contacted", "negotiation", "offer", "closed"] %}
+          <option value="{{ code }}" {% if lead.status == code %}selected{% endif %}>
+            {{ lead_status_label(code) }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-8">
+        <label class="form-label">Заметка</label>
+        <textarea class="form-control" name="note" rows="3">{{ lead.note or "" }}</textarea>
+      </div>
+
+      <div class="col-12">
+        <button class="btn btn-primary" type="submit">Сохранить изменения</button>
+      </div>
+    </form>
+
+    <hr>
+
+    <!-- Отдельная форма удаления -->
+    <form method="post"
+          action="/lead/{{ lead.id }}/delete"
+          onsubmit="return confirm('Удалить лида и все его задачи?');">
+      <button class="btn btn-outline-danger" type="submit">Удалить лида</button>
+    </form>
+  </div>
+</div>
+
+
+
+<!-- <div class="card panel-card mb-3">
+  <div class="card-body">
+    <h5 class="mb-3">Сменить статус</h5>
+    <form method="post" action="/lead/{{ lead.id }}/status" class="row g-2">
+      <div class="col-md-4">
+        <select name="status" class="form-select">
+          {% for code in ["new", "contacted", "negotiation", "offer", "closed"] %}
+          <option value="{{ code }}" {% if lead.status == code %}selected{% endif %}>
+            {{ lead_status_label(code) }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-primary w-100" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div> -->
+
+<div class="card panel-card mb-3">
+  <div class="card-body">
+    <h5 class="mb-3">Добавить задачу</h5>
+    <form method="post" action="/lead/{{ lead.id }}/task/new" class="row g-2">
+      <div class="col-md-6">
+        <input class="form-control" name="title" placeholder="Написать follow-up" required />
+      </div>
+      <div class="col-md-4">
+        <input class="form-control" type="datetime-local" name="due_at" required />
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-success w-100" type="submit">Добавить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card panel-card">
+  <div class="card-body">
+    <h5 class="mb-3">Задачи</h5>
+    <form method="post" action="/lead/{{ lead.id }}/tasks/delete-done" class="mb-3"
+      onsubmit="return confirm('Удалить все выполненные задачи у этого лида?');">
+    <button class="btn btn-sm btn-outline-danger">Удалить выполненные задачи</button>
+    </form>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Название</th>
+            <th>Срок</th>
+            <th>Статус</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for t in lead.tasks %}
+          {% set is_overdue = (not t.is_done) and (t.due_at < now) %}
+          <tr class="{% if is_overdue %}overdue-row{% endif %}">
+            <td>{{ t.id }}</td>
+            <td>{{ t.title }}</td>
+            <td>{{ t.due_at.strftime("%Y-%m-%d %H:%M") if t.due_at else "-" }}</td>
+            <td>
+              {% if t.is_done %}
+                <span class="badge text-bg-success">Сделано</span>
+              {% elif is_overdue %}
+                <span class="badge text-bg-danger">Просрочено</span>
+              {% else %}
+                <span class="badge text-bg-primary">В работе</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="d-flex gap-2">
+                {% if not t.is_done %}
+                <form method="post" action="/task/{{ t.id }}/done">
+                    <button class="btn btn-sm btn-outline-success">Закрыть</button>
+                </form>
+                {% endif %}
+
+                {% if t.is_done %}
+                <form method="post" action="/task/{{ t.id }}/delete"
+                        onsubmit="return confirm('Удалить выполненную задачу?');">
+                    <button class="btn btn-sm btn-outline-danger">Удалить</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">Задач пока нет</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

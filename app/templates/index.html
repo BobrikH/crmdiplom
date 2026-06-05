@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if reminders == "ok" %}
+<div class="alert alert-success">
+  Напоминания отправлены. Получателей: <strong>{{ sent or 0 }}</strong>
+</div>
+{% elif reminders == "token_missing" %}
+<div class="alert alert-danger">
+  BOT_TOKEN не задан.
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card metric-card">
+      <div class="card-body">
+        <div class="text-muted">Всего лидов</div>
+        <div class="display-6">{{ total_leads }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card metric-card">
+      <div class="card-body">
+        <div class="text-muted">Активные лиды</div>
+        <div class="display-6">{{ active_leads }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card metric-card">
+      <div class="card-body">
+        <div class="text-muted">Просроченные задачи</div>
+        <div class="display-6">{{ overdue_count }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex gap-2 mb-3">
+  <a href="/leads/new" class="btn btn-success">+ Добавить лида</a>
+  <a href="/" class="btn btn-outline-secondary">Обновить</a>
+  <form method="post" action="/debug/send-reminders">
+    <button class="btn btn-warning">Отправить напоминания сейчас</button>
+  </form>
+</div>
+
+
+<div class="card table-card">
+  <div class="card-body">
+    <h5 class="mb-3">Лиды</h5>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <!-- <th>ID</th> -->
+            <th>Имя</th>
+            <th>Telegram</th>
+            <th>Статус</th>
+            <th>Создан</th>
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lead in leads %}
+          <tr>
+            <!-- <td>{{ lead.id }}</td> -->
+            <td>
+                <strong>{{ lead.name }}</strong>
+                {% if lead.id in overdue_lead_ids %}
+                    <span class="badge text-bg-danger ms-2" title="Есть просроченные задачи">Просрочка</span>
+                {% endif %}
+            </td>
+            <td>
+              {% if lead.tg_username %}
+                @{{ lead.tg_username }}
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge text-bg-{{ lead_status_badge(lead.status) }}">
+                {{ lead_status_label(lead.status) }}
+              </span>
+            </td>
+            <td>{{ lead.created_at.strftime("%Y-%m-%d %H:%M") if lead.created_at else "-" }}</td>
+            <td>
+            <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-primary" href="/lead/{{ lead.id }}">Открыть</a>
+                <form method="post" action="/lead/{{ lead.id }}/delete" onsubmit="return confirm('Удалить лида и все его задачи?');">
+                <button class="btn btn-sm btn-outline-danger">Удалить</button>
+                </form>
+            </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+              Пока нет лидов. Добавь через Telegram-бота командой <code>/newlead</code>.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
